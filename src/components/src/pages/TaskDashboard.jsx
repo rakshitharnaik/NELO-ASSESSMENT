@@ -1,10 +1,10 @@
 // src/pages/TaskDashboard.jsx
 import React, { useState } from 'react';
 import TaskForm from '../components/TaskForm';
-import TaskFilter from '../components/TaskFilter'; // NEW: Import the Filter component
+import TaskFilter from '../components/TaskFilter';
+import EditTaskModal from '../components/EditTaskModal'; // NEW: Import the Edit Modal
 
 const initialTasks = [
-    // Two initial tasks for testing filter/search functionality
     { 
         id: 1, 
         title: "NELO Assessment Setup", 
@@ -25,17 +25,28 @@ const initialTasks = [
 
 const TaskDashboard = () => {
     const [tasks, setTasks] = useState(initialTasks);
-    
-    // --- NEW: Filter State ---
     const [filterConfig, setFilterConfig] = useState({
         searchTerm: '',
-        status: 'All', // 'All', 'pending', 'completed'
-        priority: 'All' // 'All', 'Urgent', 'High', 'Medium', 'Low'
+        status: 'All', 
+        priority: 'All' 
     });
+    
+    // --- NEW: Modal and Editing State ---
+    const [editingTask, setEditingTask] = useState(null); // Holds the task object being edited
 
     // CRUD: CREATE
     const addTask = (newTask) => {
         setTasks(prevTasks => [...prevTasks, newTask]);
+    };
+
+    // CRUD: UPDATE (Called by the modal when saving changes)
+    const updateTask = (updatedTask) => {
+        setTasks(prevTasks => 
+            prevTasks.map(task => 
+                task.id === updatedTask.id ? updatedTask : task
+            )
+        );
+        setEditingTask(null); // Close the modal
     };
 
     // CRUD: DELETE
@@ -56,21 +67,15 @@ const TaskDashboard = () => {
         );
     };
 
-    // --- NEW: Combined Filtering and Search Logic ---
+    // Filtering and Search Logic (as implemented in the last step)
     const getFilteredTasks = () => {
         return tasks.filter(task => {
-            
-            // 1. Filter by Status
             if (filterConfig.status !== 'All' && task.status !== filterConfig.status) {
                 return false;
             }
-            
-            // 2. Filter by Priority
             if (filterConfig.priority !== 'All' && task.priority !== filterConfig.priority) {
                 return false;
             }
-            
-            // 3. Filter by Text Search (Title OR Description)
             if (filterConfig.searchTerm) {
                 const term = filterConfig.searchTerm.toLowerCase();
                 const titleMatch = task.title.toLowerCase().includes(term);
@@ -79,32 +84,43 @@ const TaskDashboard = () => {
                     return false;
                 }
             }
-            
-            return true; // Task passes all criteria
+            return true;
         });
     };
 
-    const filteredTasks = getFilteredTasks(); // Calculate filtered tasks here
+    const filteredTasks = getFilteredTasks();
 
+    // Handle Logout
+    const handleLogout = () => {
+        sessionStorage.removeItem('isLoggedIn');
+        window.location.reload(); 
+    };
 
     return (
         <div className="p-8 bg-gray-50 min-h-screen">
-            <h1 className="text-4xl font-extrabold text-indigo-800 mb-6 max-w-4xl mx-auto">
-                Task Manager Dashboard
-            </h1>
+            
+            {/* Header with Logout Button */}
+            <header className="flex justify-between items-center mb-6 max-w-4xl mx-auto">
+                 <h1 className="text-4xl font-extrabold text-indigo-800">
+                    Task Manager
+                </h1>
+                <button 
+                    onClick={handleLogout}
+                    className="px-4 py-2 bg-red-600 text-white font-medium rounded-md hover:bg-red-700 transition"
+                >
+                    Logout
+                </button>
+            </header>
 
             <div className="max-w-4xl mx-auto">
-                {/* Task Creation Form */}
                 <TaskForm onAddTask={addTask} />
-                
-                {/* --- RENDER NEW FILTER COMPONENT --- */}
                 <TaskFilter 
                     filterConfig={filterConfig}
-                    setFilterConfig={setFilterConfig} // Pass the setter function down
+                    setFilterConfig={setFilterConfig}
                 />
             </div>
 
-            {/* Task List Display (Now maps over filteredTasks) */}
+            {/* Task List Display */}
             <div className="max-w-4xl mx-auto mt-10">
                 <h2 className="text-3xl font-bold mb-4 text-gray-700">
                     Tasks ({filteredTasks.length} / {tasks.length})
@@ -135,7 +151,14 @@ const TaskDashboard = () => {
                                 
                                 {/* Action Buttons */}
                                 <div>
-                                    <button className="text-blue-500 hover:text-blue-700 mr-2">Edit</button>
+                                    {/* UPDATED: Hooked up Edit button */}
+                                    <button 
+                                        onClick={() => setEditingTask(task)}
+                                        className="text-blue-500 hover:text-blue-700 mr-2"
+                                    >
+                                        Edit
+                                    </button>
+
                                     <button 
                                         onClick={() => deleteTask(task.id)}
                                         className="text-red-500 hover:text-red-700 mr-2"
@@ -154,6 +177,15 @@ const TaskDashboard = () => {
                     )}
                 </div>
             </div>
+
+            {/* --- RENDER EDIT MODAL (Conditional) --- */}
+            {editingTask && (
+                <EditTaskModal
+                    task={editingTask}
+                    onSave={updateTask}
+                    onClose={() => setEditingTask(null)} // Close the modal
+                />
+            )}
         </div>
     );
 };
