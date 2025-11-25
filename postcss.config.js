@@ -1,7 +1,8 @@
 // postcss.config.js
 export default {
   plugins: {
-    tailwindcss: {},
-    autoprefixer: {},
+    // These keys must be strings when using the object syntax
+    '@tailwindcss/postcss': {}, // The new Tailwind V4 plugin
+    'autoprefixer': {},
   },
 }
